@@ -1,0 +1,64 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Values.worker.name }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    app: {{ .Values.worker.name }}
+spec:
+  replicas: {{ .Values.worker.replicas }}
+  selector:
+    matchLabels:
+      app: {{ .Values.worker.name }}
+  template:
+    metadata:
+      labels:
+        app: {{ .Values.worker.name }}
+    spec:
+      serviceAccountName: {{ .Values.worker.name }}
+      automountServiceAccountToken: false
+      securityContext:
+        {{- include "ledgerline.podSecurityContext" . | nindent 8 }}
+      {{- include "ledgerline.placement" .Values.worker.name | nindent 6 }}
+      containers:
+        - name: worker
+          image: "{{ .Values.image.registry }}/{{ .Values.worker.repository }}:{{ .Values.worker.tag }}@{{ .Values.worker.digest }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          env:
+            - name: AWS_REGION
+              value: {{ .Values.config.awsRegion | quote }}
+            - name: LEDGER_DB_HOST
+              value: {{ .Values.config.ledgerDbHost | quote }}
+            - name: LEDGER_DB_NAME
+              value: {{ .Values.config.ledgerDbName | quote }}
+            - name: LEDGER_DB_USER
+              value: "ledgerline_worker"
+            - name: LEDGER_DB_AUTH
+              value: "iam"
+            - name: LEDGER_DB_SSLMODE
+              value: "verify-full"
+            - name: PAYMENTS_QUEUE_URL
+              value: {{ .Values.config.paymentsQueueUrl | quote }}
+            - name: STATEMENTS_BUCKET
+              value: {{ .Values.config.statementsBucket | quote }}
+            - name: STATEMENTS_DR_BUCKET
+              value: {{ .Values.config.statementsDrBucket | quote }}
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+          securityContext:
+            {{- include "ledgerline.containerSecurityContext" . | nindent 12 }}
+          readinessProbe:
+            exec:
+              command: ["/app/ledgerline-worker", "healthcheck", "--ready"]
+            periodSeconds: 30
+          livenessProbe:
+            exec:
+              command: ["/app/ledgerline-worker", "healthcheck"]
+            periodSeconds: 60
+          resources:
+            {{- toYaml .Values.worker.resources | nindent 12 }}
+      volumes:
+        - name: tmp
+          emptyDir:
+            sizeLimit: 256Mi

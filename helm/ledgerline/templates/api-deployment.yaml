@@ -1,0 +1,87 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Values.api.name }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    app: {{ .Values.api.name }}
+spec:
+  replicas: {{ .Values.api.replicas }}
+  selector:
+    matchLabels:
+      app: {{ .Values.api.name }}
+  template:
+    metadata:
+      labels:
+        app: {{ .Values.api.name }}
+    spec:
+      serviceAccountName: {{ .Values.api.name }}
+      automountServiceAccountToken: false
+      securityContext:
+        {{- include "ledgerline.podSecurityContext" . | nindent 8 }}
+      {{- include "ledgerline.placement" .Values.api.name | nindent 6 }}
+      containers:
+        - name: api
+          image: "{{ .Values.image.registry }}/{{ .Values.api.repository }}:{{ .Values.api.tag }}@{{ .Values.api.digest }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports:
+            - containerPort: {{ .Values.api.port }}
+          env:
+            - name: AWS_REGION
+              value: {{ .Values.config.awsRegion | quote }}
+            - name: LEDGER_DB_HOST
+              value: {{ .Values.config.ledgerDbHost | quote }}
+            - name: LEDGER_DB_NAME
+              value: {{ .Values.config.ledgerDbName | quote }}
+            - name: LEDGER_DB_USER
+              value: "ledgerline_api"
+            - name: LEDGER_DB_AUTH
+              value: "iam"
+            - name: LEDGER_DB_SSLMODE
+              value: "verify-full"
+            - name: REDIS_URL
+              value: "rediss://{{ .Values.redis.name }}:{{ .Values.redis.port }}"
+            - name: REDIS_PASSWORD_FILE
+              value: /etc/redis-client/password
+            - name: REDIS_CA_FILE
+              value: /etc/redis-client/ca.crt
+            - name: TLS_CERT_FILE
+              value: /etc/api-tls/tls.crt
+            - name: TLS_KEY_FILE
+              value: /etc/api-tls/tls.key
+          volumeMounts:
+            - name: redis-client
+              mountPath: /etc/redis-client
+              readOnly: true
+            - name: api-tls
+              mountPath: /etc/api-tls
+              readOnly: true
+            - name: tmp
+              mountPath: /tmp
+          securityContext:
+            {{- include "ledgerline.containerSecurityContext" . | nindent 12 }}
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: {{ .Values.api.port }}
+              scheme: HTTPS
+          livenessProbe:
+            tcpSocket:
+              port: {{ .Values.api.port }}
+          resources:
+            {{- toYaml .Values.api.resources | nindent 12 }}
+      volumes:
+        - name: redis-client
+          secret:
+            secretName: {{ .Values.redis.authSecret }}
+            defaultMode: 0440
+            items:
+              - { key: password, path: password }
+              - { key: ca.crt, path: ca.crt }
+        - name: api-tls
+          secret:
+            secretName: {{ .Values.api.tlsSecret }}
+            defaultMode: 0440
+        - name: tmp
+          emptyDir:
+            sizeLimit: 128Mi

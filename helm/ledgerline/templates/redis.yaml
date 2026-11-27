@@ -1,0 +1,81 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: {{ .Values.redis.name }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    app: {{ .Values.redis.name }}
+spec:
+  serviceName: {{ .Values.redis.name }}
+  replicas: 1
+  selector:
+    matchLabels:
+      app: {{ .Values.redis.name }}
+  template:
+    metadata:
+      labels:
+        app: {{ .Values.redis.name }}
+    spec:
+      serviceAccountName: {{ .Values.redis.name }}
+      automountServiceAccountToken: false
+      securityContext:
+        {{- include "ledgerline.podSecurityContext" . | nindent 8 }}
+      containers:
+        - name: redis
+          image: "{{ .Values.image.registry }}/{{ .Values.redis.repository }}:{{ .Values.redis.tag }}@{{ .Values.redis.digest }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          # Password, TLS and memory settings are in redis.conf, never in args or env
+          args: ["/etc/redis/redis.conf"]
+          ports:
+            - containerPort: {{ .Values.redis.port }}
+          securityContext:
+            {{- include "ledgerline.containerSecurityContext" . | nindent 12 }}
+          readinessProbe:
+            exec:
+              command:
+                - sh
+                - -c
+                - REDISCLI_AUTH="$(cat /etc/redis/password)" redis-cli --tls --cacert /etc/redis/ca.crt -p {{ .Values.redis.port }} ping
+          livenessProbe:
+            exec:
+              command:
+                - sh
+                - -c
+                - REDISCLI_AUTH="$(cat /etc/redis/password)" redis-cli --tls --cacert /etc/redis/ca.crt -p {{ .Values.redis.port }} ping
+            initialDelaySeconds: 15
+            periodSeconds: 20
+          resources:
+            {{- toYaml .Values.redis.resources | nindent 12 }}
+          volumeMounts:
+            - name: data
+              mountPath: /data
+            - name: config
+              mountPath: /etc/redis
+              readOnly: true
+      volumes:
+        - name: config
+          secret:
+            secretName: {{ .Values.redis.authSecret }}
+            defaultMode: 0440
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        storageClassName: {{ .Values.storage.className }}
+        resources:
+          requests:
+            storage: {{ .Values.redis.storage }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Values.redis.name }}
+  namespace: {{ .Release.Namespace }}
+spec:
+  clusterIP: None
+  selector:
+    app: {{ .Values.redis.name }}
+  ports:
+    - name: redis-tls
+      port: {{ .Values.redis.port }}

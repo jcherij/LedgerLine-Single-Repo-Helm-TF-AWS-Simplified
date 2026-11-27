@@ -1,0 +1,20 @@
+api:
+  replicas: 3
+  roleArn: arn:aws:iam::412907381556:role/ledgerline-api-production
+
+worker:
+  replicas: 2
+  roleArn: arn:aws:iam::412907381556:role/ledgerline-worker-production
+
+storage:
+  kmsKeyId: arn:aws:kms:eu-central-1:412907381556:key/3b8e1f62-9d4a-4c7e-b5a1-62f0d8c9e3a7
+
+ingress:
+  certificateArn: arn:aws:acm:eu-central-1:412907381556:certificate/7d2e4b91-3c6a-4f8e-a5b0-91c3d7e2f6a4
+
+config:
+  awsRegion: eu-central-1
+  ledgerDbHost: ledgerline-db-production.c8x2k4m1p9qz.eu-central-1.rds.amazonaws.com
+  paymentsQueueUrl: https://sqs.eu-central-1.amazonaws.com/412907381556/ledgerline-payments-production
+  statementsBucket: northbridge-ledgerline-statements-production
+  statementsDrBucket: northbridge-ledgerline-statements-dr-production
