@@ -16,5 +16,5 @@ config:
   awsRegion: eu-central-1
   ledgerDbHost: ledgerline-db-production.c8x2k4m1p9qz.eu-central-1.rds.amazonaws.com
   paymentsQueueUrl: https://sqs.eu-central-1.amazonaws.com/412907381556/ledgerline-payments-production
-  statementsBucket: northbridge-ledgerline-statements-production
-  statementsDrBucket: northbridge-ledgerline-statements-dr-production
+  statementsBucket: meridian-ledgerline-statements-production
+  statementsDrBucket: meridian-ledgerline-statements-dr-production

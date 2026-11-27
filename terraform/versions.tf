@@ -16,11 +16,13 @@ terraform {
 }
 
 locals {
+  # Meridian Capital tagging standard (STD-4) and tier classification (Tier 2)
   tags = {
-    Application = "ledgerline"
-    Environment = var.environment
-    Owner       = "payments-platform"
-    DataClass   = "confidential-financial"
+    app              = "ledgerline"
+    env              = var.environment
+    owner            = "payments-engineering"
+    data-sensitivity = "client-financial"
+    tier             = "2"
   }
 }
 

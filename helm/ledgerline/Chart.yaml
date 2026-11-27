@@ -1,6 +1,6 @@
 apiVersion: v2
 name: ledgerline
-description: Ledgerline, Northbridge Bank payment settlement (API, worker, idempotency cache)
+description: Ledgerline, Meridian Capital payment settlement (API, worker, idempotency cache)
 type: application
 version: 1.4.0
 appVersion: "2.8.1"

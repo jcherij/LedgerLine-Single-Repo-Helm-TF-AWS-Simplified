@@ -1,6 +1,6 @@
 # Ledgerline
 
-Ledgerline is the payment settlement service for Northbridge Bank's retail payments. It takes card and account payments from the payments gateway, settles them against the ledger, and produces customer statements.
+Ledgerline is Meridian Capital's client payments settlement service. It settles client cash payments (deposits, withdrawals and transfers) received from the payments gateway against the client cash ledger, and produces client cash statements.
 
 Design and standards for this service are kept in Confluence (Finance space). Decisions that change them are tracked in Jira.
 

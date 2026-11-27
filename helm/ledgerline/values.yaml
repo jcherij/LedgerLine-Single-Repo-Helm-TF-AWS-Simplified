@@ -57,7 +57,7 @@ storage:
 
 ingress:
   className: alb
-  host: ledgerline.northbridge.internal
+  host: ledgerline.meridian.internal
   # Terraform output ingress_certificate_arn
   certificateArn: ""
   inboundCidrs: 10.40.0.0/16

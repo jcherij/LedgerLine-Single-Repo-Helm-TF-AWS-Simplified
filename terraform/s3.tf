@@ -3,7 +3,7 @@
 # ---------------------------------------------------------------
 
 resource "aws_s3_bucket" "statements" {
-  bucket              = "northbridge-ledgerline-statements-${var.environment}"
+  bucket              = "meridian-ledgerline-statements-${var.environment}"
   object_lock_enabled = true
 }
 
@@ -89,7 +89,7 @@ resource "aws_s3_bucket_logging" "statements" {
 
 resource "aws_s3_bucket" "statements_dr" {
   provider = aws.dr
-  bucket   = "northbridge-ledgerline-statements-dr-${var.environment}"
+  bucket   = "meridian-ledgerline-statements-dr-${var.environment}"
 }
 
 resource "aws_s3_bucket_server_side_encryption_configuration" "statements_dr" {
@@ -130,7 +130,7 @@ resource "aws_s3_bucket_public_access_block" "statements_dr" {
 # ---------------------------------------------------------------
 
 resource "aws_s3_bucket" "access_logs" {
-  bucket = "northbridge-ledgerline-access-logs-${var.environment}"
+  bucket = "meridian-ledgerline-access-logs-${var.environment}"
 }
 
 resource "aws_s3_bucket_server_side_encryption_configuration" "access_logs" {

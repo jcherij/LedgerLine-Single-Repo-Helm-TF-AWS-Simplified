@@ -1,7 +1,7 @@
 environment                = "production"
 region                     = "eu-central-1"
 namespace                  = "ledgerline"
-ingress_host               = "ledgerline.northbridge.internal"
+ingress_host               = "ledgerline.meridian.internal"
 vpc_id                     = "vpc-0a7c3e91d2b4f6081"
 private_subnet_ids         = ["subnet-0b1e4c7a9d3f52610", "subnet-0c2f5d8b0e4a63721", "subnet-0d3a6e9c1f5b74832"]
 eks_node_security_group_id = "sg-0e4b7f0d2a6c85943"

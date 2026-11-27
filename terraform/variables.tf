@@ -25,7 +25,7 @@ variable "namespace" {
 variable "ingress_host" {
   description = "Internal hostname for the Ledgerline API"
   type        = string
-  default     = "ledgerline.northbridge.internal"
+  default     = "ledgerline.meridian.internal"
 }
 
 # Platform inputs: the VPC and the EKS cluster this service runs on
