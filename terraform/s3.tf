@@ -1,9 +1,9 @@
 # ---------------------------------------------------------------
-# Customer statements (primary)
+# Client cash statements
 # ---------------------------------------------------------------
 
 resource "aws_s3_bucket" "statements" {
-  bucket              = "meridian-ledgerline-statements-${var.environment}"
+  bucket              = "ledgerline-statements-${var.environment}"
   object_lock_enabled = true
 }
 
@@ -27,13 +27,13 @@ resource "aws_s3_bucket_versioning" "statements" {
   }
 }
 
-# Statements are retained for seven years
+# Statements are retained for 2555 days in COMPLIANCE mode
 resource "aws_s3_bucket_object_lock_configuration" "statements" {
   bucket = aws_s3_bucket.statements.id
 
   rule {
     default_retention {
-      mode = "GOVERNANCE"
+      mode = "COMPLIANCE"
       days = 2555
     }
   }
@@ -81,56 +81,35 @@ resource "aws_s3_bucket_logging" "statements" {
   bucket        = aws_s3_bucket.statements.id
   target_bucket = aws_s3_bucket.access_logs.id
   target_prefix = "statements/"
+
+  depends_on = [aws_s3_bucket_policy.access_logs]
+}
+
+resource "aws_s3_bucket_policy" "statements" {
+  bucket = aws_s3_bucket.statements.id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Sid       = "DenyInsecureTransport"
+      Effect    = "Deny"
+      Principal = "*"
+      Action    = "s3:*"
+      Resource  = [aws_s3_bucket.statements.arn, "${aws_s3_bucket.statements.arn}/*"]
+      Condition = { Bool = { "aws:SecureTransport" = "false" } }
+    }]
+  })
+
+  depends_on = [aws_s3_bucket_public_access_block.statements]
 }
 
 # ---------------------------------------------------------------
-# Disaster-recovery copy, written nightly by ledgerline-worker
-# ---------------------------------------------------------------
-
-resource "aws_s3_bucket" "statements_dr" {
-  provider = aws.dr
-  bucket   = "meridian-ledgerline-statements-dr-${var.environment}"
-}
-
-resource "aws_s3_bucket_server_side_encryption_configuration" "statements_dr" {
-  provider = aws.dr
-  bucket   = aws_s3_bucket.statements_dr.id
-
-  rule {
-    apply_server_side_encryption_by_default {
-      sse_algorithm     = "aws:kms"
-      kms_master_key_id = aws_kms_key.statements_dr.arn
-    }
-    bucket_key_enabled = true
-  }
-}
-
-resource "aws_s3_bucket_versioning" "statements_dr" {
-  provider = aws.dr
-  bucket   = aws_s3_bucket.statements_dr.id
-
-  versioning_configuration {
-    status = "Enabled"
-  }
-}
-
-resource "aws_s3_bucket_public_access_block" "statements_dr" {
-  provider = aws.dr
-  bucket   = aws_s3_bucket.statements_dr.id
-
-  block_public_acls       = true
-  block_public_policy     = true
-  ignore_public_acls      = true
-  restrict_public_buckets = true
-}
-
-# ---------------------------------------------------------------
-# Server access logs for the statements bucket
-# (S3 access logging delivers only to buckets using SSE-S3)
+# Server access logs for the statements bucket.
+# S3 server access logging delivers only to buckets that use SSE-S3.
 # ---------------------------------------------------------------
 
 resource "aws_s3_bucket" "access_logs" {
-  bucket = "meridian-ledgerline-access-logs-${var.environment}"
+  bucket = "ledgerline-access-logs-${var.environment}"
 }
 
 resource "aws_s3_bucket_server_side_encryption_configuration" "access_logs" {
@@ -185,79 +164,33 @@ resource "aws_s3_bucket_lifecycle_configuration" "access_logs" {
   depends_on = [aws_s3_bucket_versioning.access_logs]
 }
 
-# ---------------------------------------------------------------
-# Bucket policies: TLS only; access logs written by the S3 logging service
-# ---------------------------------------------------------------
-
-data "aws_iam_policy_document" "tls_only" {
-  for_each = {
-    primary = aws_s3_bucket.statements.arn
-    dr      = aws_s3_bucket.statements_dr.arn
-  }
-
-  statement {
-    sid       = "DenyInsecureTransport"
-    effect    = "Deny"
-    actions   = ["s3:*"]
-    resources = [each.value, "${each.value}/*"]
-
-    principals {
-      type        = "*"
-      identifiers = ["*"]
-    }
-
-    condition {
-      test     = "Bool"
-      variable = "aws:SecureTransport"
-      values   = ["false"]
-    }
-  }
-}
-
-data "aws_iam_policy_document" "access_logs" {
-  source_policy_documents = [
-    replace(data.aws_iam_policy_document.tls_only["primary"].json, aws_s3_bucket.statements.arn, aws_s3_bucket.access_logs.arn)
-  ]
-
-  statement {
-    sid       = "S3ServerAccessLogs"
-    actions   = ["s3:PutObject"]
-    resources = ["${aws_s3_bucket.access_logs.arn}/statements/*"]
-
-    principals {
-      type        = "Service"
-      identifiers = ["logging.s3.amazonaws.com"]
-    }
-
-    condition {
-      test     = "ArnLike"
-      variable = "aws:SourceArn"
-      values   = [aws_s3_bucket.statements.arn]
-    }
-
-    condition {
-      test     = "StringEquals"
-      variable = "aws:SourceAccount"
-      values   = [data.aws_caller_identity.current.account_id]
-    }
-  }
-}
-
-resource "aws_s3_bucket_policy" "statements" {
-  bucket     = aws_s3_bucket.statements.id
-  policy     = data.aws_iam_policy_document.tls_only["primary"].json
-  depends_on = [aws_s3_bucket_public_access_block.statements]
-}
-
-resource "aws_s3_bucket_policy" "statements_dr" {
-  provider   = aws.dr
-  bucket     = aws_s3_bucket.statements_dr.id
-  policy     = data.aws_iam_policy_document.tls_only["dr"].json
-  depends_on = [aws_s3_bucket_public_access_block.statements_dr]
-}
-
 resource "aws_s3_bucket_policy" "access_logs" {
-  bucket     = aws_s3_bucket.access_logs.id
-  policy     = data.aws_iam_policy_document.access_logs.json
+  bucket = aws_s3_bucket.access_logs.id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Sid       = "DenyInsecureTransport"
+        Effect    = "Deny"
+        Principal = "*"
+        Action    = "s3:*"
+        Resource  = [aws_s3_bucket.access_logs.arn, "${aws_s3_bucket.access_logs.arn}/*"]
+        Condition = { Bool = { "aws:SecureTransport" = "false" } }
+      },
+      {
+        Sid       = "S3ServerAccessLogs"
+        Effect    = "Allow"
+        Principal = { Service = "logging.s3.amazonaws.com" }
+        Action    = "s3:PutObject"
+        Resource  = "${aws_s3_bucket.access_logs.arn}/statements/*"
+        Condition = {
+          ArnLike      = { "aws:SourceArn" = aws_s3_bucket.statements.arn }
+          StringEquals = { "aws:SourceAccount" = data.aws_caller_identity.current.account_id }
+        }
+      }
+    ]
+  })
+
   depends_on = [aws_s3_bucket_public_access_block.access_logs]
 }

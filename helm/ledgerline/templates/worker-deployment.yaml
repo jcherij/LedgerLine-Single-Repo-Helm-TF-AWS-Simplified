@@ -41,8 +41,6 @@ spec:
               value: {{ .Values.config.paymentsQueueUrl | quote }}
             - name: STATEMENTS_BUCKET
               value: {{ .Values.config.statementsBucket | quote }}
-            - name: STATEMENTS_DR_BUCKET
-              value: {{ .Values.config.statementsDrBucket | quote }}
           volumeMounts:
             - name: tmp
               mountPath: /tmp

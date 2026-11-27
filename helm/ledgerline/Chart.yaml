@@ -1,6 +1,6 @@
 apiVersion: v2
 name: ledgerline
-description: Ledgerline, Meridian Capital payment settlement (API, worker, idempotency cache)
+description: Ledgerline, client payments settlement (API, worker, idempotency cache)
 type: application
 version: 1.4.0
 appVersion: "2.8.1"

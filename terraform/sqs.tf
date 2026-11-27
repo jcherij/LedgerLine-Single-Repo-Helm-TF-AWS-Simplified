@@ -74,6 +74,12 @@ resource "aws_sns_topic" "alerts" {
   kms_master_key_id = aws_kms_key.operations.arn
 }
 
+resource "aws_sns_topic_subscription" "alerts_email" {
+  topic_arn = aws_sns_topic.alerts.arn
+  protocol  = "email"
+  endpoint  = var.alert_email
+}
+
 # Alert when payments fail settlement repeatedly and land in the dead-letter queue
 resource "aws_cloudwatch_metric_alarm" "payments_dlq" {
   alarm_name          = "ledgerline-payments-dlq-${var.environment}"

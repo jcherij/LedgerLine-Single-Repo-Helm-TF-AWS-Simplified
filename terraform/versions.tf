@@ -15,31 +15,17 @@ terraform {
   }
 }
 
-locals {
-  # Meridian Capital tagging standard (STD-4) and tier classification (Tier 2)
-  tags = {
-    app              = "ledgerline"
-    env              = var.environment
-    owner            = "payments-engineering"
-    data-sensitivity = "client-financial"
-    tier             = "2"
-  }
-}
-
 provider "aws" {
   region = var.region
 
+  # Tagging standard (STD-4) and tier classification (Tier 2)
   default_tags {
-    tags = local.tags
-  }
-}
-
-# Disaster-recovery copy of customer statements
-provider "aws" {
-  alias  = "dr"
-  region = var.dr_region
-
-  default_tags {
-    tags = local.tags
+    tags = {
+      app              = "ledgerline"
+      env              = var.environment
+      owner            = "payments-engineering"
+      data-sensitivity = "client-financial"
+      tier             = "2"
+    }
   }
 }

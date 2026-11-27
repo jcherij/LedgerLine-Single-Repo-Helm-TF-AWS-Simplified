@@ -8,8 +8,8 @@ resource "aws_acmpca_certificate_authority" "internal" {
     signing_algorithm = "SHA256WITHECDSA"
 
     subject {
-      common_name  = "Meridian Ledgerline Internal CA"
-      organization = "Meridian Capital"
+      common_name  = "Ledgerline Internal CA"
+      organization = "Payments Engineering"
     }
   }
 

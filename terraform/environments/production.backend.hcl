@@ -1,4 +1,4 @@
-bucket     = "meridian-terraform-state-production"
+bucket     = "ledgerline-terraform-state-production"
 key        = "ledgerline/production.tfstate"
-region     = "eu-central-1"
+region     = "us-east-1"
 kms_key_id = "alias/terraform-state"

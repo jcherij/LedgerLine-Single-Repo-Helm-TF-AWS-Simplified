@@ -49,7 +49,7 @@ data "aws_iam_policy_document" "api" {
   }
 }
 
-# ledgerline-worker: ledger access, payment events from SQS, and statements in both buckets
+# ledgerline-worker: ledger access, payment events from SQS, and statements in S3
 data "aws_iam_policy_document" "worker" {
   statement {
     actions   = ["rds-db:connect"]
@@ -57,16 +57,13 @@ data "aws_iam_policy_document" "worker" {
   }
 
   statement {
-    actions = ["s3:GetObject", "s3:PutObject"]
-    resources = [
-      "${aws_s3_bucket.statements.arn}/statements/*",
-      "${aws_s3_bucket.statements_dr.arn}/statements/*",
-    ]
+    actions   = ["s3:GetObject", "s3:PutObject"]
+    resources = ["${aws_s3_bucket.statements.arn}/statements/*"]
   }
 
   statement {
     actions   = ["s3:ListBucket"]
-    resources = [aws_s3_bucket.statements.arn, aws_s3_bucket.statements_dr.arn]
+    resources = [aws_s3_bucket.statements.arn]
 
     condition {
       test     = "StringLike"
@@ -77,7 +74,7 @@ data "aws_iam_policy_document" "worker" {
 
   statement {
     actions   = ["kms:Decrypt", "kms:GenerateDataKey"]
-    resources = [aws_kms_key.statements.arn, aws_kms_key.statements_dr.arn]
+    resources = [aws_kms_key.statements.arn]
   }
 
   statement {

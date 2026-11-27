@@ -4,7 +4,7 @@ locals {
   account_root = "arn:aws:iam::${data.aws_caller_identity.current.account_id}:root"
 }
 
-# Customer statements (primary bucket)
+# Client cash statements
 resource "aws_kms_key" "statements" {
   description             = "Encrypts customer statements in S3"
   enable_key_rotation     = true
@@ -25,33 +25,6 @@ resource "aws_kms_key" "statements" {
 resource "aws_kms_alias" "statements" {
   name          = "alias/ledgerline-statements-${var.environment}"
   target_key_id = aws_kms_key.statements.key_id
-}
-
-# Customer statements (disaster-recovery bucket)
-resource "aws_kms_key" "statements_dr" {
-  provider = aws.dr
-
-  description             = "Encrypts the disaster-recovery copy of customer statements"
-  enable_key_rotation     = true
-  deletion_window_in_days = 30
-
-  policy = jsonencode({
-    Version = "2012-10-17"
-    Statement = [{
-      Sid       = "AccountAdministration"
-      Effect    = "Allow"
-      Principal = { AWS = local.account_root }
-      Action    = "kms:*"
-      Resource  = "*"
-    }]
-  })
-}
-
-resource "aws_kms_alias" "statements_dr" {
-  provider = aws.dr
-
-  name          = "alias/ledgerline-statements-dr-${var.environment}"
-  target_key_id = aws_kms_key.statements_dr.key_id
 }
 
 # Container images and service logs

@@ -104,5 +104,8 @@ resource "aws_db_instance" "ledger" {
   monitoring_interval                   = 60
   monitoring_role_arn                   = aws_iam_role.rds_monitoring.arn
 
-  depends_on = [aws_cloudwatch_log_group.ledger]
+  depends_on = [
+    aws_cloudwatch_log_group.ledger,
+    aws_iam_role_policy_attachment.rds_monitoring,
+  ]
 }

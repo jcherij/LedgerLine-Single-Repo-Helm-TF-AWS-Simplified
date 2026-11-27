@@ -8,11 +8,6 @@ output "statements_bucket" {
   value       = aws_s3_bucket.statements.bucket
 }
 
-output "statements_dr_bucket" {
-  description = "Disaster-recovery statements bucket (config.statementsDrBucket)"
-  value       = aws_s3_bucket.statements_dr.bucket
-}
-
 output "workload_role_arns" {
   description = "IAM roles for the service accounts (api.roleArn, worker.roleArn)"
   value       = { for k, r in aws_iam_role.workload : k => r.arn }
